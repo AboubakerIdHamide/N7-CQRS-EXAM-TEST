@@ -1,0 +1,12 @@
+# Maven build output
+**/target/
+
+# IntelliJ IDEA project metadata
+.idea/
+*.iml
+out/
+
+# Local logs and operating-system files
+*.log
+.DS_Store
+Thumbs.db
