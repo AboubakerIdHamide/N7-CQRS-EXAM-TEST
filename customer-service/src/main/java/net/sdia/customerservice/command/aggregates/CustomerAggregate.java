@@ -20,7 +20,7 @@ public class CustomerAggregate {
     CustomerAggregate(){}
 
     @CommandHandler
-    public void handle(CreateCustomerCommand command) {
+    public CustomerAggregate(CreateCustomerCommand command) {
         AggregateLifecycle.apply(new CustomerCreatedEvent(
                 command.id(),
                 command.name(),
