@@ -1,0 +1,16 @@
+server:
+  port: 8084
+
+spring:
+  kafka:
+    bootstrap-servers: localhost:9092
+    streams:
+      application-id: order-analytics
+      properties:
+        "default.key.serde": org.apache.kafka.common.serialization.Serdes$StringSerde
+        "default.value.serde": org.apache.kafka.common.serialization.Serdes$StringSerde
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://localhost:8761/eureka/

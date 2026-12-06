@@ -5,16 +5,25 @@ import net.sdia.orderservice.query.entities.OrderLineProjection;
 import net.sdia.orderservice.query.entities.OrderProjection;
 import net.sdia.orderservice.query.repositories.OrderRepository;
 import org.axonframework.eventhandling.EventHandler;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
 public class OrderEventHandler {
-    private final OrderRepository orderRepository;
+    private static final Logger log = LoggerFactory.getLogger(OrderEventHandler.class);
+    private static final String ORDER_CREATED_TOPIC = "order-created";
 
-    public OrderEventHandler(OrderRepository orderRepository) {
+    private final OrderRepository orderRepository;
+    private final KafkaTemplate<String, String> kafkaTemplate;
+
+    public OrderEventHandler(OrderRepository orderRepository, KafkaTemplate<String, String> kafkaTemplate) {
         this.orderRepository = orderRepository;
+        this.kafkaTemplate = kafkaTemplate;
     }
 
     @EventHandler
@@ -39,5 +48,19 @@ public class OrderEventHandler {
                 .orderLines(lines)
                 .build();
         orderRepository.save(projection);
+
+        String orderTotal = event.orderLines().stream()
+                .map(line -> BigDecimal.valueOf(line.unitPrice())
+                        .multiply(BigDecimal.valueOf(line.quantity()))
+                        .subtract(BigDecimal.valueOf(line.discount())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .toPlainString();
+
+        kafkaTemplate.send(ORDER_CREATED_TOPIC, event.id(), orderTotal)
+                .whenComplete((result, error) -> {
+                    if (error != null) {
+                        log.error("Could not publish order {} to Kafka", event.id(), error);
+                    }
+                });
     }
 }
